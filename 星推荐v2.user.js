@@ -21,6 +21,10 @@
 (function() {
     'use strict';
 
+    // 获取北京时间
+    function getBeijingDate(date = new Date()) {
+        return new Date(date.getTime() + (8 - date.getTimezoneOffset() / 60) * 60 * 60 * 1000);
+    }
 
     // --- HackTimer.js Inlined Code Start ---
     // 这段代码的作用是重写系统的计时器，以避免浏览器在后台标签页降低其运行频率。
@@ -950,17 +954,18 @@
          * 进入休眠模式，等待午夜刷新。
          */
         async enterDormantMode() {
-            const roomId = Utils.getCurrentRoomId();
-            Utils.log(`[上限处理] 房间 ${roomId} 进入休眠模式。`);
-            GlobalState.updateWorker(roomId, 'DORMANT', '休眠中 (等待0点刷新)', { countdown: null });
+    const roomId = Utils.getCurrentRoomId();
+    Utils.log(`[上限处理] 房间 ${roomId} 进入休眠模式。`);
+    GlobalState.updateWorker(roomId, 'DORMANT', '休眠中 (等待北京时间0点刷新)', { countdown: null });
+    
+    const now = getBeijingDate();
+    const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 1, 0);
+    const msUntilMidnight = tomorrow.getTime() - now.getTime();
+    
+    Utils.log(`将在 ${Math.round(msUntilMidnight / 1000 / 60)} 分钟后自动刷新页面 (北京时间)。`);
+    setTimeout(() => window.location.reload(), msUntilMidnight);
+},
 
-            const now = new Date();
-            const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 1, 0);
-            const msUntilMidnight = tomorrow.getTime() - now.getTime();
-
-            Utils.log(`将在 ${Math.round(msUntilMidnight / 1000 / 60)} 分钟后自动刷新页面。`);
-            setTimeout(() => window.location.reload(), msUntilMidnight);
-        },
 
         /**
          * 统一的自毁程序
@@ -2339,7 +2344,7 @@
             const openBtn = document.getElementById('qmx-modal-open-btn');
 
             // 新的一天，自动重置上限状态
-            if (limitState?.reached && new Date(limitState.timestamp).toDateString() !== new Date().toDateString()) {
+           if (limitState?.reached && getBeijingDate(new Date(limitState.timestamp)).toDateString() !== getBeijingDate().toDateString()) {
                 Utils.log("[控制中心] 新的一天，重置每日上限旗标。");
                 GlobalState.setDailyLimit(false);
                 limitState = null; // 重置后立即生效
